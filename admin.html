@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner Admin — Offside Outlet</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,700;0,800;0,900;1,900&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.admin-wrap{max-width:1000px;margin:0 auto;padding:24px 16px 80px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.tab{border:1.5px solid var(--border);background:var(--panel2);color:var(--text);border-radius:999px;padding:9px 18px;cursor:pointer;font-weight:700}
+.tab.active{border-color:var(--green);color:var(--green)}
+table.admin{width:100%;border-collapse:collapse;font-size:.92rem}
+table.admin th,table.admin td{border:1px solid var(--border);padding:8px;text-align:left;vertical-align:middle}
+table.admin th{background:var(--panel2);color:var(--green)}
+table.admin input,table.admin select{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px}
+.scroll{overflow-x:auto}
+.notice{background:var(--panel);border:1px solid var(--green);border-radius:14px;padding:20px}
+.notice label{display:block;margin:12px 0;font-weight:600}
+.notice input,.notice select,.notice textarea{width:100%;margin-top:5px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:1rem;font-family:inherit}
+.notice input[type=checkbox],.notice input[type=file]{width:auto}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr}}
+.checks{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}
+.checks label{display:inline-flex;align-items:center;gap:7px;margin:0;font-weight:600}
+.thumb{width:54px;height:64px;object-fit:cover;border-radius:8px;background:#fff;display:block}
+.prod-row-actions{white-space:nowrap}
+.btn-small{padding:7px 14px;font-size:.9rem;margin:2px}
+.btn-danger{border-color:#e33;color:#ff6b6b}
+#photoPreview{width:150px;aspect-ratio:4/5;object-fit:cover;border-radius:12px;background:#fff;border:1px solid var(--border)}
+.prod-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.prod-tools input{flex:1;min-width:180px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:11px 14px;font-size:1rem}
+.hidden-badge{background:#e33;color:#fff;font-size:.72rem;font-weight:800;border-radius:999px;padding:2px 9px}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html"><img src="images/logo-white.png" alt="Offside Outlet" class="brand-logo"></a>
+  <nav class="main-nav"><a href="index.html">← Storefront</a></nav>
+</header>
+<main class="admin-wrap">
+  <h1>Owner Admin — Offside Outlet</h1>
+
+  <div id="notConfigured" class="notice" hidden>
+    <h2>Supabase এখনো setup করা হয়নি</h2>
+    <p>Customer order confirm করলে order সরাসরি database-এ জমা হয় আর তোমার email-এ (offsideoutlet26@gmail.com) notification যায়।
+    WhatsApp শুধু দাম জানার জন্য।</p>
+    <p>নিজে <strong>নাম, ছবি, দাম, stock</strong> বদলে সাথে সাথে live করতে চাইলে free Supabase setup করো —
+    পুরো step-by-step <strong>GUIDE-BANGLA.md</strong> file-এ আছে। সংক্ষেপে:</p>
+    <ol>
+      <li>supabase.com-এ free account খুলে নতুন project বানাও</li>
+      <li>SQL Editor-এ <code>supabase/schema.sql</code> file-এর সব code paste করে Run করো (table + ছবির storage bucket তৈরি হয়ে যাবে)</li>
+      <li>Authentication → Users থেকে নিজের email/password দিয়ে user বানাও</li>
+      <li>Project Settings → API থেকে URL আর anon key নিয়ে <code>config.js</code>-এ বসাও</li>
+      <li>Site আবার upload (redeploy) করো — তারপর এই page-এ login করে সব বদলানো যাবে</li>
+    </ol>
+  </div>
+
+  <div id="loginBox" hidden>
+    <form id="loginForm" class="notice">
+      <h2>Admin Login</h2>
+      <label>Email<input type="email" name="email" required autocomplete="username"></label>
+      <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+      <button class="btn btn-green btn-block" type="submit">Login</button>
+      <p id="loginError" class="muted"></p>
+      <p><button type="button" id="forgotBtn" class="btn btn-small">Password ভুলে গেছি — reset link পাঠাও</button></p>
+    </form>
+  </div>
+
+  <div id="adminPanel" hidden>
+    <p>Logged in as <strong id="adminEmail"></strong> <button id="logoutBtn" class="btn btn-small">Logout</button></p>
+    <div class="tabs">
+      <button class="tab active" data-tab="orders">📦 Orders</button>
+      <button class="tab" data-tab="products">👕 Products (নাম / ছবি / দাম)</button>
+      <button class="tab" data-tab="settings">⚙️ Settings</button>
+    </div>
+
+    <section id="tab-orders">
+      <button class="btn" id="refreshOrders">↻ Refresh</button>
+      <div class="scroll"><table class="admin"><thead><tr>
+        <th>Order ID / Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th>
+      </tr></thead><tbody id="ordersBody"></tbody></table></div>
+      <p id="ordersEmpty" class="muted" hidden>এখনো কোনো order নেই।</p>
+    </section>
+
+    <section id="tab-products" hidden>
+      <p class="muted">যেকোনো product-এর <strong>Edit</strong> চেপে নাম, ছবি, দাম, stock বদলাও — <strong>Save চাপলেই live site-এ update</strong> হয়ে যাবে (site refresh করলেই দেখা যাবে, আবার upload লাগবে না)।
+      Set/Jacket-এর দাম বসাতে চারটা দামের ঘরেই একই দাম দাও। Stock 0 = Out of Stock। “Show on site” বন্ধ করলে product লুকিয়ে যাবে।</p>
+      <div class="prod-tools">
+        <input id="productSearch" type="search" placeholder="🔍 Product খুঁজো (নাম / category)…">
+        <button class="btn btn-green" id="addProductBtn" type="button">➕ নতুন Product যোগ করো</button>
+        <button class="btn" id="refreshProducts" type="button">↻ Refresh</button>
+      </div>
+      <p id="productsMsg" class="muted"></p>
+
+      <form id="productForm" class="notice" hidden>
+        <h2 id="productFormTitle">Product Edit</h2>
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <div>
+            <label>ছবি (Photo) — নতুন ছবি বেছে দিলে আগেরটা বদলে যাবে
+              <input type="file" id="photoInput" accept="image/*">
+            </label>
+            <img id="photoPreview" alt="Product photo preview">
+            <p class="muted small" id="photoStatus">ছবি auto ছোট (compress) হয়ে upload হবে।</p>
+          </div>
+          <div>
+            <label>নাম (Product name) *<input name="name" required placeholder="যেমন: Arsenal Home Jersey — Red"></label>
+            <label>Category
+              <select name="category">
+                <option>Retro/Classic</option>
+                <option>Club</option>
+                <option>National Team</option>
+                <option>Set</option>
+                <option>Jacket</option>
+              </select>
+            </label>
+            <label>বিবরণ (Description)<textarea name="description" rows="3"></textarea></label>
+          </div>
+        </div>
+        <div class="form-grid">
+          <label>Player Edition — Half Sleeve দাম ৳<input name="price_player_half" type="number" min="0" step="1"></label>
+          <label>Player Edition — Full Sleeve দাম ৳<input name="price_player_full" type="number" min="0" step="1"></label>
+          <label>Fan Edition — Half Sleeve দাম ৳<input name="price_fan_half" type="number" min="0" step="1"></label>
+          <label>Fan Edition — Full Sleeve দাম ৳<input name="price_fan_full" type="number" min="0" step="1"></label>
+          <label>Stock (কয়টা আছে)<input name="stock" type="number" min="0" step="1"></label>
+        </div>
+        <p class="muted small">দাম 0 রাখলে “Price Coming Soon” দেখাবে। Set/Jacket হলে চার ঘরেই একই দাম দাও।</p>
+        <div class="checks">
+          <span><strong>Sleeve:</strong></span>
+          <label><input type="checkbox" name="sleeve_half"> Half Sleeve</label>
+          <label><input type="checkbox" name="sleeve_full"> Full Sleeve</label>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" name="active"> Show on site (দেখাও)</label>
+          <label><input type="checkbox" name="featured"> Featured (homepage-এ)</label>
+          <label><input type="checkbox" name="best_seller"> ⭐ Best Seller badge</label>
+          <label><input type="checkbox" name="in_stock"> ✅ In Stock (tick না থাকলে Stock Out দেখাবে)</label>
+        </div>
+        <button class="btn btn-green" type="submit" id="productSaveBtn">💾 Save — Live করে দাও</button>
+        <button class="btn" type="button" id="productCancelBtn">Cancel</button>
+        <p id="productFormMsg" class="muted"></p>
+      </form>
+
+      <div class="scroll"><table class="admin"><thead><tr>
+        <th>ছবি</th><th>Product</th><th>দাম (Player Half)</th><th>Stock</th><th>অবস্থা</th><th></th>
+      </tr></thead><tbody id="productsBody"></tbody></table></div>
+    </section>
+
+    <section id="tab-settings" hidden>
+      <form id="settingsForm" class="notice">
+        <label>📢 Announcement / ঘোষণা (discount, offer — site-এর একদম উপরে দেখাবে; খালি রাখলে দেখাবে না)<input name="announcement" placeholder="যেমন: 🎉 ঈদ অফার! সব জার্সিতে ১০% ছাড়"></label>
+        <label>WhatsApp number<input name="whatsapp" required></label>
+        <label>bKash number<input name="bkash" required></label>
+        <label>Delivery — ঢাকার ভেতরে (৳)<input name="delivery_inside" type="number" min="0" required></label>
+        <label>Delivery — ঢাকার বাইরে (৳)<input name="delivery_outside" type="number" min="0" required></label>
+        <button class="btn btn-green" type="submit">Save Settings</button>
+        <p id="settingsMsg" class="muted"></p>
+      </form>
+      <form id="passwordForm" class="notice">
+        <h3>🔐 Password Change / পাসওয়ার্ড বদলাও</h3>
+        <label>নতুন password (কমপক্ষে ৬ অক্ষর)<input name="newPassword" type="password" minlength="6" required autocomplete="new-password"></label>
+        <label>আবার নতুন password লিখো<input name="confirmPassword" type="password" minlength="6" required autocomplete="new-password"></label>
+        <button class="btn btn-green" type="submit">Password Change করো</button>
+        <p id="passwordMsg" class="muted"></p>
+      </form>
+    </section>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin.js"></script>
+</body>
+</html>
